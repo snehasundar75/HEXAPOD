@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hexapod Controller</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #111;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+    }
+
+    .hexapod {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      transition: all 0.5s ease;
+      z-index: 2;
+    }
+
+    .hex-body {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      background-color: #333;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid #00aa55;
+      box-shadow: 0 0 15px rgba(0, 170, 85, 0.5);
+    }
+
+    /* .leg { */
+      /* position: absolute; */
+      /* background-color: #00aa55; */
+      /* width: 80px; */
+      /* height: 6px; */
+      /* transform-origin: left center; */
+      /* z-index: 1; */
+    /* } */
+
+    .leg-1 { transform: rotate(30deg); top: 15%; left: 15%; --start-angle: 30deg; --end-angle: 40deg; }
+    .leg-2 { transform: rotate(-30deg); top: 15%; right: 15%; --start-angle: -30deg; --end-angle: -40deg; }
+    .leg-3 { transform: rotate(60deg); top: 35%; left: 5%; --start-angle: 60deg; --end-angle: 70deg; }
+    .leg-4 { transform: rotate(-60deg); top: 35%; right: 5%; --start-angle: -60deg; --end-angle: -70deg; }
+    .leg-5 { transform: rotate(90deg); bottom: 25%; left: 0%; --start-angle: 90deg; --end-angle: 100deg; }
+    .leg-6 { transform: rotate(-90deg); bottom: 25%; right: 0%; --start-angle: -90deg; --end-angle: -100deg; }
+
+    .control-panel {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(30, 30, 30, 0.8);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      border: 1px solid #00aa55;
+      z-index: 10;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 80px);
+      grid-template-rows: repeat(3, 60px);
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .control-btn {
+      background-color: #00aa55;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      height: 100%;
+      width: 100%;
+    }
+
+    .control-btn:hover {
+      background-color: #008844;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .control-btn:active {
+      transform: scale(0.95);
+    }
+
+    .stop-btn {
+      background-color: #333;
+      font-weight: bold;
+      border: 1px solid #00aa55;
+    }
+
+    .stop-btn:hover {
+      background-color: #444;
+    }
+
+    .weedcutter-btn {
+      background-color: #00aa55;
+    }
+
+    .weedcutter-btn.active {
+      background-color: #ff3333;
+      box-shadow: 0 0 15px rgba(255, 50, 50, 0.7);
+    }
+
+    .weedcutter-btn.active:hover {
+      background-color: #cc2222;
+    }
+
+    .walking-animation .leg {
+      animation: legMove 0.3s infinite alternate;
+    }
+
+    @keyframes legMove {
+      0% { transform: rotate(var(--start-angle)); }
+      100% { transform: rotate(var(--end-angle)); }
+    }
+
+    .movement-trail {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background-color: #00aa55;
+      border-radius: 50%;
+      opacity: 0.7;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hexapod" id="hexapod">
+      <div class="hex-body"></div>
+      <div class="leg leg-1"></div>
+      <div class="leg leg-2"></div>
+      <div class="leg leg-3"></div>
+      <div class="leg leg-4"></div>
+      <div class="leg leg-5"></div>
+      <div class="leg leg-6"></div>
+    </div>
+
+    <div class="control-panel">
+      <div class="control-grid">
+        <div></div>
+        <button class="control-btn" onclick="moveForward()"><i class="fas fa-arrow-up"></i></button>
+        <div></div>
+
+        <button class="control-btn" onclick="moveLeft()"><i class="fas fa-arrow-left"></i></button>
+        <button class="control-btn stop-btn" onclick="stopMovement()">STOP</button>
+        <button class="control-btn" onclick="moveRight()"><i class="fas fa-arrow-right"></i></button>
+
+        <div></div>
+        <button class="control-btn" onclick="moveBackward()"><i class="fas fa-arrow-down"></i></button>
+        <div></div>
+      </div>
+      <button id="weedCutterBtn" class="control-btn weedcutter-btn" onclick="toggleWeedCutter()" style="margin-top: 15px; width: 100%;">
+        <i class="fas fa-cut"></i> Weed Cutter
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const hexapod = document.getElementById('hexapod');
+    const weedCutterBtn = document.getElementById('weedCutterBtn');
+    let currentPosition = { x: 50, y: 50 };
+    let movementInterval = null;
+    let currentDirection = null;
+    let weedCutterActive = false;
+    let trailInterval = null;
+
+    function updatePosition() {
+      const speed = 1;
+      switch(currentDirection) {
+        case 'forward':
+          currentPosition.y -= speed;
+          break;
+        case 'backward':
+          currentPosition.y += speed;
+          break;
+        case 'left':
+          currentPosition.x -= speed;
+          break;
+        case 'right':
+          currentPosition.x += speed;
+          break;
+      }
+
+      // Boundary checks
+      currentPosition.x = Math.max(5, Math.min(95, currentPosition.x));
+      currentPosition.y = Math.max(5, Math.min(95, currentPosition.y));
+
+      hexapod.style.left = `${currentPosition.x}%`;
+      hexapod.style.top = `${currentPosition.y}%`;
+    }
+
+    function createMovementTrail() {
+      if (!currentDirection) return;
+      
+      const trail = document.createElement('div');
+      trail.className = 'movement-trail';
+      trail.style.left = `${currentPosition.x}%`;
+      trail.style.top = `${currentPosition.y}%`;
+      document.body.appendChild(trail);
+      
+      // Fade out and remove trail
+      setTimeout(() => {
+        trail.style.opacity = '0';
+        trail.style.transition = 'opacity 1s ease';
+        setTimeout(() => trail.remove(), 1000);
+      }, 500);
+    }
+
+    function startMovement(direction) {
+      stopMovement();
+      currentDirection = direction;
+      hexapod.classList.add('walking-animation');
+      movementInterval = setInterval(updatePosition, 50);
+      trailInterval = setInterval(createMovementTrail, 200);
+    }
+
+    function stopMovement() {
+      if (movementInterval) {
+        clearInterval(movementInterval);
+        movementInterval = null;
+      }
+      if (trailInterval) {
+        clearInterval(trailInterval);
+        trailInterval = null;
+      }
+      currentDirection = null;
+      hexapod.classList.remove('walking-animation');
+    }
+
+    function moveForward() {
+      startMovement('forward');
+    }
+
+    function moveBackward() {
+      startMovement('backward');
+    }
+
+    function moveLeft() {
+      startMovement('left');
+    }
+
+    function moveRight() {
+      startMovement('right');
+    }
+
+    function toggleWeedCutter() {
+      weedCutterActive = !weedCutterActive;
+      if (weedCutterActive) {
+        weedCutterBtn.classList.add('active');
+      } else {
+        weedCutterBtn.classList.remove('active');
+      }
+    }
+
+    // Initialize position
+    hexapod.style.left = '50%';
+    hexapod.style.top = '50%';
+  </script>
+</body>
+</html>
